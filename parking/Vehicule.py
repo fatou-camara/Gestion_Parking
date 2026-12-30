@@ -1,7 +1,7 @@
 class Vehicule:
     """Classe mère de tous les véhicules."""
 
-    def _init_(self, immatriculation, marque, proprietaire):
+    def __init__(self, immatriculation, marque, proprietaire):
         self._immatriculation = immatriculation
         self._marque = marque
         self.proprietaire = proprietaire
@@ -28,6 +28,6 @@ class Vehicule:
         raise NotImplementedError
 
     def afficher_details(self):
-        print(f"{type(self)._name_} {self.immatriculation}")
+        print(f"{type(self).__name__} {self.immatriculation}")
         print(f"Marque : {self.marque}")
         print(f"Propriétaire : {self.proprietaire}")
