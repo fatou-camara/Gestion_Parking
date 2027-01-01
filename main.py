@@ -1,6 +1,6 @@
 import sqlite3
 
-from parking import base
+from parking import base, ticket
 
 CHOIX_TYPES = {"1": "Moto", "2": "Voiture", "3": "Camion"}
 
@@ -48,8 +48,13 @@ def entree():
 
 
 def sortie():
-    montant = base.sortir(saisir_immat())
+    immat = saisir_immat()
+    montant = base.sortir(immat)
     print(f"Sortie enregistrée. À payer : {montant} FCFA")
+    try:
+        print("Ticket créé :", ticket.creer_ticket(immat))
+    except OSError as erreur:
+        print("Ticket non créé :", erreur)
 
 
 def lister_presents():
