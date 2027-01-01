@@ -1,63 +1,110 @@
-from parking.types_vehicules import Camion, Moto, Voiture
+import sqlite3
 
-TYPES = {"1": Moto, "2": Voiture, "3": Camion}
-vehicules = {}
+from parking import base
+
+CHOIX_TYPES = {"1": "Moto", "2": "Voiture", "3": "Camion"}
+
+
+def saisir(message):
+    valeur = input(message).strip()
+    if not valeur:
+        raise ValueError("Ce champ est obligatoire.")
+    return valeur
+
+
+def saisir_immat():
+    return saisir("Immatriculation : ").upper()
+
+
+def saisir_type():
+    choix = saisir("Type (1 moto, 2 voiture, 3 camion) : ")
+    if choix not in CHOIX_TYPES:
+        raise ValueError("Type invalide.")
+    return CHOIX_TYPES[choix]
 
 
 def ajouter():
-    immat = input("Immatriculation : ").strip().upper()
-    if not immat or immat in vehicules:
-        print("Immatriculation vide ou déjà enregistrée.")
-        return
-    choix = input("Type (1 moto, 2 voiture, 3 camion) : ")
-    if choix not in TYPES:
-        print("Type invalide.")
-        return
-    marque = input("Marque : ")
-    proprietaire = input("Propriétaire : ")
-    try:
-        vehicules[immat] = TYPES[choix](immat, marque, proprietaire)
-        print("Véhicule ajouté.")
-    except ValueError as erreur:
-        print(erreur)
-
-
-def trouver():
-    immat = input("Immatriculation : ").strip().upper()
-    vehicule = vehicules.get(immat)
-    if vehicule is None:
-        print("Véhicule introuvable.")
-    return vehicule
+    immat = saisir_immat()
+    classe = base.TYPES[saisir_type()]
+    vehicule = classe(immat, saisir("Marque : "), saisir("Propriétaire : "))
+    base.ajouter_vehicule(vehicule)
+    print("Véhicule ajouté.")
 
 
 def modifier():
-    vehicule = trouver()
-    if vehicule:
-        try:
-            vehicule.proprietaire = input("Nouveau propriétaire : ")
-            print("Propriétaire modifié.")
-        except ValueError as erreur:
-            print(erreur)
+    vehicule = base.charger_vehicule(saisir_immat())
+    vehicule.proprietaire = saisir("Nouveau propriétaire : ")
+    base.modifier_proprietaire(vehicule)
+    print("Propriétaire modifié.")
 
 
 def afficher():
-    vehicule = trouver()
-    if vehicule:
-        vehicule.afficher_details()
+    base.charger_vehicule(saisir_immat()).afficher_details()
+
+
+def entree():
+    place = base.entrer(saisir_immat())
+    print(f"Entrée enregistrée, place {place}.")
+
+
+def sortie():
+    montant = base.sortir(saisir_immat())
+    print(f"Sortie enregistrée. À payer : {montant} FCFA")
+
+
+def lister_presents():
+    lignes = base.presents()
+    if not lignes:
+        print("Le parking est vide.")
+    for immat, place, heure in lignes:
+        print(f"{immat} | place {place} | entrée {heure[:16]}")
+
+
+def disponibilite():
+    for type_ in CHOIX_TYPES.values():
+        libres = base.places_libres(type_)
+        print(f"{type_} : {len(libres)} libre(s) {', '.join(libres)}")
+
+
+def nouvelle_place():
+    numero = saisir("Numéro de la place : ").upper()
+    base.ajouter_place(numero, saisir_type())
+    print("Place ajoutée.")
 
 
 def menu():
-    actions = {"1": ajouter, "2": modifier, "3": afficher}
+    actions = {
+        "1": ("Ajouter un véhicule", ajouter),
+        "2": ("Modifier le propriétaire", modifier),
+        "3": ("Afficher un véhicule", afficher),
+        "4": ("Entrée", entree),
+        "5": ("Sortie", sortie),
+        "6": ("Véhicules présents", lister_presents),
+        "7": ("Places disponibles", disponibilite),
+        "8": ("Ajouter une place", nouvelle_place),
+    }
+    base.initialiser()
     while True:
-        print("\n1. Ajouter  2. Modifier  3. Afficher  0. Quitter")
-        choix = input("Choix : ")
+        print("\n=== PARKING ===")
+        for numero, (titre, _) in actions.items():
+            print(f"{numero}. {titre}")
+        print("0. Quitter")
+        choix = input("Choix : ").strip()
         if choix == "0":
             break
-        if choix in actions:
-            actions[choix]()
-        else:
+        if choix not in actions:
             print("Choix invalide.")
+            continue
+        try:
+            actions[choix][1]()
+        except (ValueError, base.ParkingError) as erreur:
+            print(erreur)
+        except sqlite3.Error as erreur:
+            print("Erreur de la base de données :", erreur)
 
 
 if __name__ == "__main__":
-    menu()
+    try:
+        menu()
+    except sqlite3.Error as erreur:
+        print("Base indisponible :", erreur)
