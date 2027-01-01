@@ -12,9 +12,12 @@ entrées, sorties et facturation en FCFA.
 ## Lancement
     python donnees_demo.py
     python main.py
+    python interface.py
 
 ## Captures d'écran
-(à ajouter)
+![Menu console](captures/console.png)
+![Interface Tkinter](captures/interface.png)
 
 ## Répartition du travail
-(à compléter avec le binôme : qui a fait quoi)
+- Fatou : classes des véhicules, base SQLite, menu console, onglet Véhicules
+- Cyril : onglet Entrées et sorties 
