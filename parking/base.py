@@ -119,3 +119,11 @@ def sortir(immat):
             "UPDATE stationnements SET sortie = ?, montant = ? WHERE id = ?",
             (maintenant.isoformat(), montant, ligne[0]))
     return montant
+
+
+def ajouter_place(numero, type_):
+    try:
+        with connexion() as con:
+            con.execute("INSERT INTO places VALUES (?, ?)", (numero, type_))
+    except sqlite3.IntegrityError:
+        raise ParkingError("Cette place existe déjà.")
